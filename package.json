@@ -1,6 +1,6 @@
 {
   "name": "kilawatt-mcp-server",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Kilawatt Cloud MCP server for requesting GPU compute capacity with account-based and x402 payment options.",
   "main": "index.js",
   "bin": {
@@ -45,8 +45,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
-    "@x402/core": "2.28.0",
-    "@x402/evm": "2.28.0",
-    "viem": "2.57.4"
+    "@x402/core": "^2.33.0",
+    "@x402/evm": "^2.33.0",
+    "viem": "^2.58.8"
   }
 }

@@ -29,46 +29,52 @@ let sessionSpentUsd = 0;
 export const X402_TOOLS = [
   {
     name: "x402_quote",
-    description: "Get the current price and Base USDC payment details for a GPU job without paying.",
+    description:
+      "Get the exact current price and payment requirements for a GPU job, without paying anything. Read-only and free: no API key, no wallet, and no charge. Returns the price in USD, the USDC amount on Base (eip155:8453), the pay-to address, and how long the quote stays valid. Pricing is live-quoted per request, so call this before x402_run_job to see the exact cost. Example: gpu_type nvidia-b200, card_count 1, duration_seconds 600 quotes one B200 for 10 minutes.",
     inputSchema: {
       type: "object",
       properties: {
-        gpu_type: { type: "string", enum: GPU_TYPES, default: "nvidia-h100" },
-        card_count: { type: "integer", minimum: 1, maximum: 16, default: 1 },
-        duration_seconds: { type: "number", minimum: 60, maximum: 86400, default: 600 },
-        routing_policy: { type: "string", enum: ROUTING_POLICIES },
-        workload_type: { type: "string", enum: WORKLOAD_TYPES },
+        gpu_type: { type: "string", enum: GPU_TYPES, default: "nvidia-h100", description: "GPU model to price, e.g. nvidia-b200, nvidia-h200, nvidia-h100." },
+        card_count: { type: "integer", minimum: 1, maximum: 16, default: 1, description: "Number of GPUs, 1 to 16." },
+        duration_seconds: { type: "number", minimum: 60, maximum: 86400, default: 600, description: "Job length in seconds, 60 to 86400. The quote prices the full duration." },
+        routing_policy: { type: "string", enum: ROUTING_POLICIES, description: "Optional routing preference for how the job is placed." },
+        workload_type: { type: "string", enum: WORKLOAD_TYPES, description: "Optional workload kind: agent_exec, fine_tune, or batch_inference." },
       },
       additionalProperties: false,
     },
+    annotations: { readOnlyHint: true },
   },
   {
     name: "x402_run_job",
-    description: "Quote and, only with confirm=true and all spend caps passing, pay for one GPU job in Base USDC.",
+    description:
+      "Pay for and start one GPU job in USDC on Base via x402. This spends money. It first quotes the exact price, then pays only if confirm is true and the price fits every spend cap: your max_usd for this call, the per-job cap (KILAWATT_X402_MAX_USD_PER_JOB, default $0.25), and the per-session cap (KILAWATT_X402_MAX_USD_PER_SESSION, default $1.00). Auth: payment is signed with the wallet key in KILAWATT_X402_PRIVATE_KEY; without it this tool cannot pay. If the job never becomes ready, the payment is refunded automatically. Call x402_quote first, show the user the price, and get their agreement before setting confirm true. Returns the job ID for x402_job_status.",
     inputSchema: {
       type: "object",
       properties: {
-        gpu_type: { type: "string", enum: GPU_TYPES, default: "nvidia-h100" },
-        card_count: { type: "integer", minimum: 1, maximum: 16, default: 1 },
-        duration_seconds: { type: "number", minimum: 60, maximum: 86400, default: 600 },
-        routing_policy: { type: "string", enum: ROUTING_POLICIES },
-        workload_type: { type: "string", enum: WORKLOAD_TYPES },
-        max_usd: { type: "number", exclusiveMinimum: 0 },
-        confirm: { type: "boolean" },
+        gpu_type: { type: "string", enum: GPU_TYPES, default: "nvidia-h100", description: "GPU model to run, e.g. nvidia-b200, nvidia-h200, nvidia-h100." },
+        card_count: { type: "integer", minimum: 1, maximum: 16, default: 1, description: "Number of GPUs, 1 to 16." },
+        duration_seconds: { type: "number", minimum: 60, maximum: 86400, default: 600, description: "Job length in seconds, 60 to 86400, billed up front." },
+        routing_policy: { type: "string", enum: ROUTING_POLICIES, description: "Optional routing preference for how the job is placed." },
+        workload_type: { type: "string", enum: WORKLOAD_TYPES, description: "Optional workload kind: agent_exec, fine_tune, or batch_inference." },
+        max_usd: { type: "number", exclusiveMinimum: 0, description: "Required. Your spend cap in USD for this job. The payment is refused if the quoted price exceeds it." },
+        confirm: { type: "boolean", description: "Required. Must be true, and only after the user has agreed to the quoted price." },
       },
       required: ["max_usd", "confirm"],
       additionalProperties: false,
     },
+    annotations: { readOnlyHint: false, destructiveHint: false },
   },
   {
     name: "x402_job_status",
-    description: "Get the status of a job created through x402 using this server's locally saved API key.",
+    description:
+      "Check the status of a job started with x402_run_job. Read-only: nothing is started or charged. Returns the job status, whether it is ready, and timing fields (ready_at, ended_at, runtime_seconds) when present. Auth: uses the API key this server saved locally when the paid job was created, so it works only on the machine that ran the job; run a paid job from this server first if no key is saved yet. Example: pass the job_id returned by x402_run_job.",
     inputSchema: {
       type: "object",
-      properties: { job_id: { type: "string", minLength: 1, maxLength: 128 } },
+      properties: { job_id: { type: "string", minLength: 1, maxLength: 128, description: "The job ID returned by x402_run_job." } },
       required: ["job_id"],
       additionalProperties: false,
     },
+    annotations: { readOnlyHint: true },
   },
 ];
 
