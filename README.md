@@ -5,6 +5,7 @@ Model Context Protocol (MCP) server for requesting GPU compute capacity from Kil
 [![Build Status](https://github.com/KilaWattCloud/kilawatt-mcp-server/workflows/Test/badge.svg)](https://github.com/KilaWattCloud/kilawatt-mcp-server/actions)
 [![npm version](https://img.shields.io/npm/v/kilawatt-mcp-server)](https://www.npmjs.com/package/kilawatt-mcp-server)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![KilaWattCloud/kilawatt-mcp-server MCP server](https://glama.ai/mcp/servers/KilaWattCloud/kilawatt-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/KilaWattCloud/kilawatt-mcp-server)
 
 **This server calls the real Kilawatt gateways.** Every response is an actual HTTP result from the Kilawatt public API or the x402 endpoint. There are no fabricated responses.
 
@@ -18,6 +19,7 @@ Model Context Protocol (MCP) server for requesting GPU compute capacity from Kil
 - [Running the Server](#running-the-server)
 - [Available Tools](#available-tools)
 - [Error Handling](#error-handling)
+- [Glama](#glama)
 - [Links](#links)
 - [License](#license)
 
@@ -254,10 +256,17 @@ All errors are descriptive and indicate whether anything was provisioned or char
 - **503 No Capacity**: No nodes available matching your criteria. Try a different `gpu_type` or smaller `card_count`.
 - **Timeout**: Gateway did not respond within 60 seconds. No compute was provisioned; retry if needed.
 
+## Glama
+
+This server is listed on [Glama](https://glama.ai/mcp/servers/KilaWattCloud/kilawatt-mcp-server). Browse its tools and quality score there, or test it online using MCP Inspector before installing it.
+
+[![KilaWattCloud/kilawatt-mcp-server MCP server](https://glama.ai/mcp/servers/KilaWattCloud/kilawatt-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/KilaWattCloud/kilawatt-mcp-server)
+
 ## Links
 
 - **npm Package:** https://www.npmjs.com/package/kilawatt-mcp-server
 - **GitHub Repository:** https://github.com/KilaWattCloud/kilawatt-mcp-server
+- **Glama:** https://glama.ai/mcp/servers/KilaWattCloud/kilawatt-mcp-server
 - **Kilawatt Cloud:** https://kilawattcloud.dev
 - **Model Context Protocol:** https://modelcontextprotocol.io
 
