@@ -3,11 +3,13 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const { version: packageVersion } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const privateKey = `0x${"1".repeat(64)}`;
 const apiKey = "kw_x402_test_key_must_not_be_printed";
 
@@ -191,7 +193,7 @@ try {
   }
   const legacy = await server.call("deploy_gpu_node", { dry_run: true });
   assert.match(legacy.result.content[0].text, /DRY RUN/);
-  assert.equal(initialized.result.serverInfo.version, "0.3.0");
+  assert.equal(initialized.result.serverInfo.version, packageVersion);
   assert.match(server.stderr, /ready on stdio/);
   console.log("MCP startup, tools/list, and deploy_gpu_node behavior passed.");
 } finally {
@@ -285,7 +287,7 @@ for (const mode of [
     assert.ok(!output.includes(privateKey));
     const paidTrace = (await trace(tracePath)).find((entry) => entry.paid);
     assert.equal(paidTrace.version, "2");
-    assert.match(paidTrace.userAgent, /kilawatt-mcp-server\/0\.3\.0 \(x402\)/);
+    assert.match(paidTrace.userAgent, new RegExp(`kilawatt-mcp-server/${packageVersion.split(".").join("[.]")} [(]x402[)]`));
     assert.equal(paidTrace.paymentHeaderName, "PAYMENT-SIGNATURE");
     assert.ok(paidTrace.idempotencyKey);
     assert.ok(paidTrace.paymentHeader);
