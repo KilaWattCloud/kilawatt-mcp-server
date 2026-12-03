@@ -195,20 +195,42 @@ function errorText(status, body) {
   return `The x402 endpoint returned HTTP ${status}.`;
 }
 
+
+const QUOTE_TIMEOUT_MS = 45_000;
+const STATUS_TIMEOUT_MS = 30_000;
+
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function quoteRequest(payload) {
   let response;
-  try {
-    response = await fetch(endpoint(), {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": `kilawatt-mcp-server/${version} (x402)`,
-        "X402-Version": "2",
-      },
-      body: JSON.stringify(payload),
-    });
-  } catch {
-    throw new Error("Could not reach the x402 endpoint. No payment was made.");
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      response = await fetchWithTimeout(endpoint(), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": `kilawatt-mcp-server/${version} (x402)`,
+          "X402-Version": "2",
+        },
+        body: JSON.stringify(payload),
+      }, QUOTE_TIMEOUT_MS);
+      break;
+    } catch {
+      if (attempt === 1) {
+        throw new Error("Could not reach the x402 endpoint. No payment was made.");
+      }
+      await sleepMs(2_000);
+    }
   }
   const body = await readBody(response);
   if (response.status !== 402) {
@@ -314,7 +336,7 @@ async function runJob(args) {
       const paymentHeaders = httpClient.encodePaymentSignatureHeader(payment);
       try {
         paidRequestAttempted = true;
-        response = await fetch(endpoint(), {
+        response = await fetchWithTimeout(endpoint(), {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -324,7 +346,7 @@ async function runJob(args) {
             ...paymentHeaders,
           },
           body: JSON.stringify(payload),
-        });
+        }, QUOTE_TIMEOUT_MS);
         break;
       } catch {
         if (attempt === 1) throw new Error("network failure");
@@ -378,14 +400,24 @@ async function jobStatus(args) {
   if (!key) throw new Error("No saved x402 API key was found. Run a paid job from this server first.");
   let response;
   try {
-    response = await fetch(`${JOBS_URL}/${encodeURIComponent(args.job_id)}`, {
+    response = await fetchWithTimeout(`${JOBS_URL}/${encodeURIComponent(args.job_id)}`, {
       headers: {
         Authorization: "Bearer " + key,
         "User-Agent": `kilawatt-mcp-server/${version} (x402)`,
       },
-    });
+    }, STATUS_TIMEOUT_MS);
   } catch {
-    throw new Error("Could not reach the Kilawatt job status endpoint.");
+    try {
+      await sleepMs(1_500);
+      response = await fetchWithTimeout(`${JOBS_URL}/${encodeURIComponent(args.job_id)}`, {
+        headers: {
+          Authorization: `Bearer ${key}`,
+          "User-Agent": `kilawatt-mcp-server/${version} (x402)`,
+        },
+      }, STATUS_TIMEOUT_MS);
+    } catch {
+      throw new Error("Could not reach the Kilawatt job status endpoint.");
+    }
   }
   const body = await readBody(response);
   if (!response.ok) throw new Error(`Job status request failed with HTTP ${response.status}.`);

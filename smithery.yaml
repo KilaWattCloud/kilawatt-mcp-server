@@ -1,31 +1,29 @@
 startCommand:
   type: stdio
-  commandFunction: |-
-    config => ({
-      command: "npx",
-      args: ["-y", "kilawatt-mcp-server"],
-      env: {
-        ...(config.KILAWATT_API_KEY ? { KILAWATT_API_KEY: config.KILAWATT_API_KEY } : {}),
-        KILAWATT_X402_MAX_USD_PER_JOB: config.KILAWATT_X402_MAX_USD_PER_JOB,
-        KILAWATT_X402_MAX_USD_PER_SESSION: config.KILAWATT_X402_MAX_USD_PER_SESSION
-      }
-    })
-
-configSchema:
-  type: object
-  properties:
-    KILAWATT_API_KEY:
-      type: string
-      description: Optional API key for deploy_gpu_node.
-    KILAWATT_X402_MAX_USD_PER_JOB:
-      type: string
-      default: "0.25"
-      description: Local maximum spend for one x402 job.
-    KILAWATT_X402_MAX_USD_PER_SESSION:
-      type: string
-      default: "1.00"
-      description: Local maximum spend for this server session.
-
-exampleConfig:
-  KILAWATT_X402_MAX_USD_PER_JOB: "0.25"
-  KILAWATT_X402_MAX_USD_PER_SESSION: "1.00"
+  configSchema:
+    type: object
+    properties:
+      KILAWATT_API_KEY:
+        type: string
+        description: "Optional Kilawatt API key. Required only for account-based tools (deploy_gpu_node, get_resume_info, resume_job). Discovery and x402 quote tools work without it."
+      KILAWATT_X402_PRIVATE_KEY:
+        type: string
+        description: "Optional wallet private key (Base) used only to sign x402 payments for jobs you approve. Leave empty to use quote-only mode."
+      KILAWATT_X402_MAX_USD_PER_JOB:
+        type: string
+        description: "Maximum USD spend allowed per x402 job."
+        default: "0.25"
+      KILAWATT_X402_MAX_USD_PER_SESSION:
+        type: string
+        description: "Maximum USD spend allowed per server session."
+        default: "1.00"
+      KILAWATT_BASE_URL:
+        type: string
+        description: "Optional gateway endpoint override. Defaults to https://www.kilawattcloud.dev/api/public/v1."
+      KILAWATT_SITE_URL:
+        type: string
+        description: "Optional site root override for discovery and resume tools. Defaults to https://www.kilawattcloud.dev."
+      KILAWATT_X402_URL:
+        type: string
+        description: "Optional x402 execution endpoint override."
+    required: []
